@@ -1,58 +1,116 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Mensa — University Canteen & Scholarship Management System
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A full-stack web application simulating the **University of Messina Canteen (Mensa)** and **ERSU** ecosystem, built with **Laravel**, **Blade**, **Bootstrap**, and **MySQL**.
 
-## About Laravel
+The platform unifies regional scholarship administration, multi-canteen operations, digital wallets, meal reservations, demand forecasting, and built-in cryptographic security into a single cohesive system.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Roles & Core Capabilities
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### 1. ERSU Administrator (Central Administration)
 
-## Learning Laravel
+* **Scholarship Management:** Manage student eligibility, applications, and scholarship tiers.
+* **Canteen Oversight:** Oversee multiple university canteens (Mensas), menus, and operational rules.
+* **Dynamic Pricing & Analytics:** Configure dynamic meal pricing and track historical demand forecasting to optimize food preparation and minimize waste.
+* **Financial Auditing:** Verify the integrity of the entire system's financial ledger via built-in audit tools.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+### 2. Canteen Manager / Operator
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+* **Meal Delivery & Verification:** Scan and validate students' dynamic meal barcodes at the counter.
+* **Queue & Reservation Control:** Track active reservations, prevent cross-canteen misuse, and mark meals as delivered in real time.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+### 3. Student
 
-## Agentic Development
+* **Meal Reservations & Waitlist:** Browse canteen menus, reserve meals, and automatically join an event-driven waitlist when slots are full.
+* **Digital Wallet & P2P Transfers:** Top up wallet balance, pay for reservations, view transaction history, and transfer funds securely to other students via matricola.
+* **Smart Barcode Pass:** Generate live, time-sensitive barcodes for meal pickup.
+* **Telegram Integration & Profile:** Link a personal Telegram account for two-factor transfer confirmations and manage account settings.
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+---
 
-```bash
-composer require laravel/boost --dev
+## Built-in Security Architecture
 
-php artisan boost:install
-```
+Security is integrated directly into the platform's core financial and operational workflows:
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+* **Cryptographic Ledger Hash Chain:** Every wallet transaction is chained into an append-only ledger using `HMAC-SHA256` (`prev_hash` + transaction payload + server-side `LEDGER_KEY`). Application-level updates and deletions are disabled on the `Transaction` model. The `ledger:verify` command audits chain continuity, hash validity, and wallet balance consistency to detect direct database tampering.
+* **Telegram-Based 2FA for Transfers:** Peer-to-peer wallet transfers require an out-of-band 6-digit OTP sent to the student's linked Telegram account. Codes are generated with `random_int()`, stored only as `HMAC-SHA256` hashes, verified with `hash_equals()`, expire after 5 minutes (max 3 attempts), and are consumed atomically inside a database transaction to prevent race conditions. Transfer details are read strictly from the server-side OTP record to prevent payload tampering.
+* **TOTP Dynamic Meal Barcodes:** Meal pickup barcodes rotate every 60 seconds using `HMAC-SHA256(floor(time() / 60), reservation_secret)` (formatted as `[ReservationID]-[6DigitCode]`). Each reservation has its own server-only secret key, preventing screenshot sharing, replay attacks, and guessing.
 
-## Contributing
+---
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Tech Stack
 
-## Code of Conduct
+* **Backend:** PHP, Laravel
+* **Frontend:** Blade Templates, Bootstrap
+* **Database:** MySQL / MariaDB
+* **Integrations:** Telegram Bot API (custom `TelegramService` using Laravel's `Http` client with Long Polling)
+* **Security Primitives:** `HMAC-SHA256`, `random_int()`, `hash_equals()`, atomic DB transactions, and route rate limiting (`throttle`)
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+---
 
-## Security Vulnerabilities
+## Local Setup & Installation
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+1. **Clone the repository**
+
+   ```bash
+   git clone https://github.com/YOUR_USERNAME/YOUR_REPO_NAME.git
+   cd YOUR_REPO_NAME
+   ```
+
+2. **Install dependencies**
+
+   ```bash
+   composer install
+   ```
+
+3. **Environment configuration**
+
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+
+   Configure your database connection and add the required application keys to `.env`:
+
+   ```env
+   LEDGER_KEY=your_long_random_secret_ledger_key
+   TELEGRAM_BOT_TOKEN=your_botfather_token
+   TELEGRAM_BOT_USERNAME=your_bot_username_without_at
+   ```
+
+4. **Run database migrations**
+
+   ```bash
+   php artisan migrate
+   ```
+
+5. **Start the application**
+
+   ```bash
+   php artisan serve
+   ```
+
+---
+
+## Custom Artisan Commands
+
+| Command | Description |
+| :--- | :--- |
+| `php artisan telegram:poll` | Runs Long Polling to listen for `/start` commands when students link their Telegram accounts (no public HTTPS domain or Webhook required). |
+| `php artisan ledger:verify` | Audits all wallet transactions for hash-chain continuity, HMAC integrity, and balance consistency. |
+| `php artisan ledger:seal` | One-time command to cryptographically seal pre-existing unhashed transactions into the ledger chain. |
+
+---
+
+## Known Limitations & Future Roadmap
+
+* **Key Management:** Move `LEDGER_KEY` to a dedicated secrets vault in production and anchor the latest ledger hash off-site periodically.
+* **Telegram Transport:** Switch from Long Polling (`getUpdates`) to an HTTPS Webhook when deployed on a public domain.
+* **Reservation Identifiers:** Transition from sequential reservation IDs to UUIDs and apply stricter rate limiting on the barcode scan endpoint.
+
+---
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+This project is an academic and portfolio application simulating the University of Messina canteen system.
